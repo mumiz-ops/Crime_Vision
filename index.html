@@ -242,10 +242,10 @@ td{padding:10px;border-bottom:1px solid var(--b1)}td.mono{font-family:var(--m)}
       <div class="kpi" style="--c:var(--acc)"><small>Total crimes (30d)</small><b id="kTotal">–</b><span id="kChg">&nbsp;</span></div>
       <div class="kpi" style="--c:var(--amber)"><small>Active anomalies</small><b id="kAnom">–</b><span>unresolved flags</span></div>
       <div class="kpi" style="--c:var(--blue)"><small>Top category</small><b id="kTop" style="font-size:22px;padding:5px 0">–</b><span id="kTopN">&nbsp;</span></div>
-      <div class="kpi" style="--c:var(--green)"><small>Reported accuracy</small><b id="kAcc">–</b><span>latest forecast run</span></div>
+      <div class="kpi" style="--c:var(--green)"><small>Reported accuracy</small><b id="kAcc">–</b><span>as returned by API</span></div>
     </div>
     <div class="two">
-      <div class="panel"><h3><i class="ti ti-chart-bar"></i>Crimes by category</h3><div class="cv"><canvas id="chCat"></canvas></div></div>
+      <div class="panel"><h3><i class="ti ti-chart-bar"></i>Crimes by category (excl. Others)</h3><div class="cv"><canvas id="chCat"></canvas></div></div>
       <div class="panel"><h3><i class="ti ti-file-text"></i>AI summary</h3><div id="sumBox" class="empty"><i class="ti ti-file-text"></i>Load a region to generate a summary.</div></div>
     </div>
     <div class="two">
@@ -271,7 +271,7 @@ td{padding:10px;border-bottom:1px solid var(--b1)}td.mono{font-family:var(--m)}
       <div class="kpi" style="--c:var(--acc)"><small>Avg confidence</small><b id="aConf">–</b><span>of flagged days</span></div>
       <div class="kpi" style="--c:var(--amber)"><small>Anomalies found</small><b id="aFound">–</b><span>&nbsp;</span></div>
       <div class="kpi" style="--c:var(--blue)"><small>Model</small><b id="aModel" style="font-size:18px;padding:8px 0">–</b><span>&nbsp;</span></div>
-      <div class="kpi" style="--c:var(--green)"><small>Precision</small><b id="aPrec">–</b><span>as returned by API</span></div>
+      <div class="kpi" style="--c:var(--green)"><small>Model agreement</small><b id="aPrec">–</b><span>both models flag the day</span></div>
     </div>
     <div class="panel"><h3><i class="ti ti-activity"></i>Daily counts, anomalies marked</h3><div class="cv" style="height:320px"><canvas id="chAn"></canvas></div><div id="aEmpty" class="empty"><i class="ti ti-radar"></i>Run detection to see results.</div></div>
     <div class="panel" id="aTblP" style="display:none"><h3><i class="ti ti-percentage"></i>Confidence score per anomaly</h3><table><thead><tr><th>Date</th><th>Value</th><th>Score</th><th>Confidence</th></tr></thead><tbody id="aTbl"></tbody></table></div>
@@ -412,9 +412,10 @@ async function loadDash(){
     const p = d.pct_change; $('kChg').textContent = (p>=0?'+':'')+p+'% vs previous 30 days';
     $('kAnom').textContent = fmt(d.active_anomalies);
     $('kAcc').textContent = d.forecast_accuracy!=null ? Math.round(d.forecast_accuracy*100)+'%' : '–';
-    DASH=d; drawRisk(); drawCloud(d.by_category||{});
-    const cats = Object.entries(d.by_category||{}).sort((a,b)=>b[1]-a[1]);
-    if (cats.length){ $('kTop').textContent=cats[0][0]; $('kTopN').textContent=fmt(cats[0][1])+' incidents'; }
+    DASH=d;
+    const cats = Object.entries(d.by_category||{}).filter(x=>x[0]!=='Others').sort((a,b)=>b[1]-a[1]);
+    drawRisk(); drawCloud(Object.fromEntries(cats));
+    if (cats.length){ $('kTop').textContent=cats[0][0]; $('kTopN').textContent=fmt(cats[0][1])+' incidents (excl. Others)'; }
     chart('chCat',{type:'bar',data:{labels:cats.map(x=>x[0]),datasets:[{data:cats.map(x=>x[1]),backgroundColor:'#22D3EE',borderRadius:6}]},
       options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{grid:GRID}}}});
   } catch(e){ toast(e.message,true); }
@@ -474,7 +475,7 @@ let DASH=null, SUM=null;
 function drawRisk(){
   if(!DASH || !SUM) return;
   const lvl=SUM.risk_level, pos={Low:20,Medium:55,High:88}[lvl]||50, col={Low:'#1D9E75',Medium:'#EF9F27',High:'#E24B4A'}[lvl]||'#22D3EE';
-  const cats=Object.values(DASH.by_category||{}), tot=cats.reduce((a,b)=>a+b,0), top=cats.length?Math.max(...cats):0;
+  const bc=DASH.by_category||{}, tot=Object.values(bc).reduce((a,b)=>a+b,0), oth=bc['Others']||0;
   const R=90, cx=110, cy=110, a=Math.PI*(1-pos/100), x=cx+R*Math.cos(a), y=cy-R*Math.sin(a);
   const box=$('riskBox'); box.className='';
   box.innerHTML='<div class="gauge"><svg viewBox="0 0 220 125"><path d="M20 110 A90 90 0 0 1 200 110" fill="none" stroke="#1B2A4A" stroke-width="16" stroke-linecap="round"/>'
@@ -482,7 +483,7 @@ function drawRisk(){
     +'<div class="gv"><b style="color:'+col+'">'+lvl+'</b><small>RISK LEVEL</small></div></div>'
     +'<div class="idx"><div><small>Crime trend</small><b>'+(DASH.pct_change>=0?'+':'')+DASH.pct_change+'%</b></div>'
     +'<div><small>Active anomalies</small><b>'+fmt(DASH.active_anomalies)+'</b></div>'
-    +'<div><small>Top-type share</small><b>'+(tot?Math.round(top/tot*100):0)+'%</b></div></div>';
+    +'<div><small>Others (uncategorised)</small><b>'+(tot?Math.round(oth/tot*100):0)+'%</b></div></div>';
 }
 function drawCloud(by){
   const e=Object.entries(by).sort((a,b)=>b[1]-a[1]), box=$('wcBox');
