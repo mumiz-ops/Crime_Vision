@@ -97,6 +97,15 @@ details.cfg{margin-top:18px;font-size:12px;color:var(--t2)}details.cfg summary{c
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
 .kpi{background:var(--bg2);border:1px solid var(--b1);border-radius:14px;padding:18px;border-top:2px solid var(--c,var(--acc))}
 .kpi small{font-size:12px;color:var(--t2)}.kpi b{display:block;font-size:30px;font-weight:700;margin:4px 0;letter-spacing:-1px}.kpi span{font-family:var(--m);font-size:11px;color:var(--t3)}
+.gauge{position:relative;width:100%;max-width:300px;margin:0 auto}
+.gauge svg{width:100%;display:block}
+.gauge .gv{position:absolute;left:0;right:0;bottom:6px;text-align:center}
+.gauge .gv b{display:block;font-size:30px;letter-spacing:-1px}.gauge .gv small{font-family:var(--m);font-size:11px;color:var(--t2)}
+.idx{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.idx div{background:var(--bg3);border-radius:10px;padding:10px 12px}.idx small{display:block;font-size:11px;color:var(--t2)}.idx b{font-size:18px;font-family:var(--m)}
+.cloud{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;padding:10px 4px;min-height:150px}
+.cloud span{font-weight:700;line-height:1.1;cursor:default}
+.cbar{display:inline-block;width:80px;height:6px;border-radius:3px;background:var(--bg4);vertical-align:middle;margin-right:8px;overflow:hidden}.cbar i{display:block;height:100%;background:var(--acc)}
 .panel{background:var(--bg2);border:1px solid var(--b1);border-radius:14px;padding:20px;margin-bottom:16px}
 .panel h3{font-size:15px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
 .two{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}
@@ -204,7 +213,6 @@ td{padding:10px;border-bottom:1px solid var(--b1)}td.mono{font-family:var(--m)}
     <div class="fr"><label>Full name</label><input id="rName"></div>
     <div class="fr"><label>Email</label><input id="rEmail" type="email"></div>
     <div class="fr"><label>Password</label><input id="rPass" type="password"></div>
-    <div class="fr"><label>Role</label><select id="rRole"><option>Viewer</option><option>Analyst</option><option>Admin</option></select></div>
     <button class="btn" id="rBtn" onclick="doRegister()">Create account</button>
     <div class="msg" id="rMsg"></div>
     <div class="swap">Already registered? <a onclick="swapAuth(false)">Sign in</a></div>
@@ -240,6 +248,10 @@ td{padding:10px;border-bottom:1px solid var(--b1)}td.mono{font-family:var(--m)}
       <div class="panel"><h3><i class="ti ti-chart-bar"></i>Crimes by category</h3><div class="cv"><canvas id="chCat"></canvas></div></div>
       <div class="panel"><h3><i class="ti ti-file-text"></i>AI summary</h3><div id="sumBox" class="empty"><i class="ti ti-file-text"></i>Load a city to generate a summary.</div></div>
     </div>
+    <div class="two">
+      <div class="panel"><h3><i class="ti ti-gauge"></i>Risk gauge</h3><div id="riskBox" class="empty"><i class="ti ti-gauge"></i>Load a city to see its risk.</div></div>
+      <div class="panel"><h3><i class="ti ti-cloud"></i>Word cloud</h3><div id="wcBox" class="empty"><i class="ti ti-cloud"></i>Load a city to see crime types.</div></div>
+    </div>
   </div>
 
   <div class="pg" id="pg-forecast">
@@ -254,12 +266,14 @@ td{padding:10px;border-bottom:1px solid var(--b1)}td.mono{font-family:var(--m)}
     <div class="ph"><div><h1>Anomaly detection</h1><p>Isolation Forest + Autoencoder over recent days.</p></div>
       <div class="tools"><input class="cityIn" list="cities" value="Lahore"><select id="aDays"><option>30</option><option>60</option><option>90</option></select>
       <button class="btn sm" id="aBtn" onclick="runAnomaly()"><i class="ti ti-radar"></i> Detect</button></div></div>
-    <div class="kpis" style="grid-template-columns:repeat(3,1fr)">
+    <div class="kpis" style="grid-template-columns:repeat(4,1fr)">
+      <div class="kpi" style="--c:var(--acc)"><small>Avg confidence</small><b id="aConf">–</b><span>of flagged days</span></div>
       <div class="kpi" style="--c:var(--amber)"><small>Anomalies found</small><b id="aFound">–</b><span>&nbsp;</span></div>
       <div class="kpi" style="--c:var(--blue)"><small>Model</small><b id="aModel" style="font-size:18px;padding:8px 0">–</b><span>&nbsp;</span></div>
       <div class="kpi" style="--c:var(--green)"><small>Precision</small><b id="aPrec">–</b><span>as returned by API</span></div>
     </div>
     <div class="panel"><h3><i class="ti ti-activity"></i>Daily counts, anomalies marked</h3><div class="cv" style="height:320px"><canvas id="chAn"></canvas></div><div id="aEmpty" class="empty"><i class="ti ti-radar"></i>Run detection to see results.</div></div>
+    <div class="panel" id="aTblP" style="display:none"><h3><i class="ti ti-percentage"></i>Confidence score per anomaly</h3><table><thead><tr><th>Date</th><th>Value</th><th>Score</th><th>Confidence</th></tr></thead><tbody id="aTbl"></tbody></table></div>
   </div>
 
   <div class="pg" id="pg-alerts">
@@ -365,7 +379,7 @@ async function doLogin(){
 async function doRegister(){
   const b=$('rBtn'); busy(b,true);
   try {
-    await api('POST','/api/auth/register',{name:$('rName').value.trim(), email:$('rEmail').value.trim(), password:$('rPass').value, role:$('rRole').value});
+    await api('POST','/api/auth/register',{name:$('rName').value.trim(), email:$('rEmail').value.trim(), password:$('rPass').value});
     msg('rMsg','ok','Account created. You can sign in now.');
     $('lEmail').value=$('rEmail').value; setTimeout(()=>swapAuth(false),900);
   } catch(e){ msg('rMsg','err',e.message); }
@@ -397,6 +411,7 @@ async function loadDash(){
     const p = d.pct_change; $('kChg').textContent = (p>=0?'+':'')+p+'% vs previous 30 days';
     $('kAnom').textContent = fmt(d.active_anomalies);
     $('kAcc').textContent = d.forecast_accuracy!=null ? Math.round(d.forecast_accuracy*100)+'%' : '–';
+    DASH=d; drawRisk(); drawCloud(d.by_category||{});
     const cats = Object.entries(d.by_category||{}).sort((a,b)=>b[1]-a[1]);
     if (cats.length){ $('kTop').textContent=cats[0][0]; $('kTopN').textContent=fmt(cats[0][1])+' incidents'; }
     chart('chCat',{type:'bar',data:{labels:cats.map(x=>x[0]),datasets:[{data:cats.map(x=>x[1]),backgroundColor:'#22D3EE',borderRadius:6}]},
@@ -408,6 +423,7 @@ async function loadSummary(c){
   const box=$('sumBox'); box.className=''; box.innerHTML='<span class="load"></span>';
   try {
     const s = await api('GET','/api/ml/summary?city='+encodeURIComponent(c));
+    SUM=s; drawRisk();
     box.textContent=''; const p=document.createElement('p'); p.className='summary'; p.textContent=s.summary; box.appendChild(p);
     const r=document.createElement('div'); r.style.cssText='margin-top:12px;font-size:13px;color:var(--t2)'; r.append('Risk level: ');
     const rb=document.createElement('b'); rb.className='risk-'+s.risk_level; rb.textContent=s.risk_level; r.appendChild(rb); box.appendChild(r);
@@ -445,6 +461,33 @@ function drawShap(f){
     options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:GRID},y:{grid:{display:false}}}}});
 }
 
+/* ---------- Risk gauge + word cloud ---------- */
+let DASH=null, SUM=null;
+function drawRisk(){
+  if(!DASH || !SUM) return;
+  const lvl=SUM.risk_level, pos={Low:20,Medium:55,High:88}[lvl]||50, col={Low:'#1D9E75',Medium:'#EF9F27',High:'#E24B4A'}[lvl]||'#22D3EE';
+  const cats=Object.values(DASH.by_category||{}), tot=cats.reduce((a,b)=>a+b,0), top=cats.length?Math.max(...cats):0;
+  const R=90, cx=110, cy=110, a=Math.PI*(1-pos/100), x=cx+R*Math.cos(a), y=cy-R*Math.sin(a);
+  const box=$('riskBox'); box.className='';
+  box.innerHTML='<div class="gauge"><svg viewBox="0 0 220 125"><path d="M20 110 A90 90 0 0 1 200 110" fill="none" stroke="#1B2A4A" stroke-width="16" stroke-linecap="round"/>'
+    +'<path d="M20 110 A90 90 0 0 1 '+x.toFixed(1)+' '+y.toFixed(1)+'" fill="none" stroke="'+col+'" stroke-width="16" stroke-linecap="round"/></svg>'
+    +'<div class="gv"><b style="color:'+col+'">'+lvl+'</b><small>RISK LEVEL</small></div></div>'
+    +'<div class="idx"><div><small>Crime trend</small><b>'+(DASH.pct_change>=0?'+':'')+DASH.pct_change+'%</b></div>'
+    +'<div><small>Active anomalies</small><b>'+fmt(DASH.active_anomalies)+'</b></div>'
+    +'<div><small>Top-type share</small><b>'+(tot?Math.round(top/tot*100):0)+'%</b></div></div>';
+}
+function drawCloud(by){
+  const e=Object.entries(by).sort((a,b)=>b[1]-a[1]), box=$('wcBox');
+  if(!e.length){ box.className='empty'; box.textContent='No category data.'; return; }
+  box.className=''; box.textContent='';
+  const max=e[0][1], min=e[e.length-1][1], pal=['#22D3EE','#5B8CFF','#1D9E75','#EF9F27','#E24B4A','#8E8E9B'];
+  const cl=document.createElement('div'); cl.className='cloud';
+  e.map((x,i)=>[x,i]).sort((a,b)=>a[0][0].localeCompare(b[0][0])).forEach(([x,i])=>{
+    const sp=document.createElement('span'); sp.textContent=x[0]; sp.title=fmt(x[1])+' incidents';
+    sp.style.fontSize=(14+(max===min?1:(x[1]-min)/(max-min))*30).toFixed(0)+'px'; sp.style.color=pal[i%pal.length]; cl.appendChild(sp); });
+  box.appendChild(cl);
+}
+
 /* ---------- Anomaly + alerts ---------- */
 async function runAnomaly(){
   const b=$('aBtn'); busy(b,true);
@@ -456,6 +499,13 @@ async function runAnomaly(){
       {label:'Daily count',data:r.results.map(x=>x.value),borderColor:'#8E8E9B',tension:.3,pointRadius:0,borderWidth:2},
       {label:'Anomaly',data:r.results.map(x=>x.is_anomaly?x.value:null),borderColor:'transparent',backgroundColor:'#E24B4A',pointRadius:7,showLine:false}]},
       options:{responsive:true,maintainAspectRatio:false,scales:{x:{grid:{display:false}},y:{grid:GRID}}}});
+    const fl=r.results.filter(x=>x.is_anomaly).sort((a,b)=>b.confidence-a.confidence);
+    $('aConf').textContent = fl.length ? Math.round(fl.reduce((t,x)=>t+x.confidence,0)/fl.length*100)+'%' : '–';
+    const tb=$('aTbl'); tb.textContent='';
+    fl.forEach(x=>{ const tr=document.createElement('tr'); cell(tr,x.date,'mono'); cell(tr,fmt(x.value)); cell(tr,x.anomaly_score.toFixed(2));
+      const td=document.createElement('td'); const bar=document.createElement('span'); bar.className='cbar'; const i=document.createElement('i'); i.style.width=Math.round(x.confidence*100)+'%'; bar.appendChild(i);
+      td.appendChild(bar); td.append(Math.round(x.confidence*100)+'%'); tr.appendChild(td); tb.appendChild(tr); });
+    $('aTblP').style.display = fl.length ? 'block' : 'none';
     refreshBadge();
   } catch(e){ toast(e.message,true); }
   busy(b,false);
