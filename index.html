@@ -237,7 +237,7 @@ td{padding:10px;border-bottom:1px solid var(--b1)}td.mono{font-family:var(--m)}
 
   <div class="pg on" id="pg-dash">
     <div class="ph"><div><h1>Dashboard</h1><p>Last 30 days for the selected region.</p></div>
-      <div class="tools"><input class="cityIn" list="cities" value="Islamabad" placeholder="Region"><button class="btn sm" onclick="loadDash()"><i class="ti ti-refresh"></i> Load</button></div></div>
+      <div class="tools"><input class="cityIn" list="cities" value="Punjab" placeholder="Region"><button class="btn sm" onclick="loadDash()"><i class="ti ti-refresh"></i> Load</button></div></div>
     <div class="kpis">
       <div class="kpi" style="--c:var(--acc)"><small>Total crimes (30d)</small><b id="kTotal">–</b><span id="kChg">&nbsp;</span></div>
       <div class="kpi" style="--c:var(--amber)"><small>Active anomalies</small><b id="kAnom">–</b><span>unresolved flags</span></div>
@@ -257,7 +257,7 @@ td{padding:10px;border-bottom:1px solid var(--b1)}td.mono{font-family:var(--m)}
 
   <div class="pg" id="pg-forecast">
     <div class="ph"><div><h1>Forecast</h1><p>Predict daily crime counts with LSTM + Prophet.</p></div>
-      <div class="tools"><input class="cityIn" list="cities" value="Islamabad"><input id="fType" placeholder="Crime type (optional)"><select id="fDays"><option>7</option><option>14</option><option>30</option></select>
+      <div class="tools"><input class="cityIn" list="cities" value="Punjab"><input id="fType" placeholder="Crime type (optional)"><select id="fDays"><option>7</option><option>14</option><option>30</option></select>
       <button class="btn sm" id="fBtn" onclick="runForecast()"><i class="ti ti-player-play"></i> Run</button></div></div>
     <div class="panel"><h3><i class="ti ti-chart-line"></i><span id="fTitle">Forecast</span></h3><div class="cv" style="height:340px"><canvas id="chFc"></canvas></div><div id="fEmpty" class="empty"><i class="ti ti-chart-line"></i>Run a forecast to see predictions.</div></div>
     <div class="panel" id="fTblP" style="display:none"><h3><i class="ti ti-table"></i>Predicted values</h3><table><thead><tr><th>Date</th><th>Predicted</th><th>Lower</th><th>Upper</th></tr></thead><tbody id="fTbl"></tbody></table></div>
@@ -265,7 +265,7 @@ td{padding:10px;border-bottom:1px solid var(--b1)}td.mono{font-family:var(--m)}
 
   <div class="pg" id="pg-anomaly">
     <div class="ph"><div><h1>Anomaly detection</h1><p>Isolation Forest + Autoencoder over recent days.</p></div>
-      <div class="tools"><input class="cityIn" list="cities" value="Islamabad"><select id="aDays"><option>30</option><option>60</option><option>90</option></select>
+      <div class="tools"><input class="cityIn" list="cities" value="Punjab"><select id="aDays"><option>30</option><option>60</option><option>90</option></select>
       <button class="btn sm" id="aBtn" onclick="runAnomaly()"><i class="ti ti-radar"></i> Detect</button></div></div>
     <div class="kpis" style="grid-template-columns:repeat(4,1fr)">
       <div class="kpi" style="--c:var(--acc)"><small>Avg confidence</small><b id="aConf">–</b><span>of flagged days</span></div>
@@ -279,13 +279,13 @@ td{padding:10px;border-bottom:1px solid var(--b1)}td.mono{font-family:var(--m)}
 
   <div class="pg" id="pg-alerts">
     <div class="ph"><div><h1>Alerts</h1><p>Anomalies saved by the detector.</p></div>
-      <div class="tools"><input class="cityIn" list="cities" value="Islamabad"><select id="alRes"><option value="false">Open</option><option value="true">Resolved</option></select><button class="btn sm" onclick="loadAlerts()"><i class="ti ti-refresh"></i> Refresh</button></div></div>
+      <div class="tools"><input class="cityIn" list="cities" value="Punjab"><select id="alRes"><option value="false">Open</option><option value="true">Resolved</option></select><button class="btn sm" onclick="loadAlerts()"><i class="ti ti-refresh"></i> Refresh</button></div></div>
     <div class="panel"><table><thead><tr><th>Date</th><th>Region</th><th>Value</th><th>Score</th><th>Severity</th><th></th></tr></thead><tbody id="alTbl"></tbody></table><div id="alEmpty" class="empty"><i class="ti ti-bell"></i>No alerts loaded.</div></div>
   </div>
 
   <div class="pg" id="pg-xai">
     <div class="ph"><div><h1>Explainability</h1><p>SHAP feature importance from the latest forecast.</p></div>
-      <div class="tools"><input class="cityIn" list="cities" value="Islamabad"><button class="btn sm" id="xBtn" onclick="runForecast(true)"><i class="ti ti-brain"></i> Explain forecast</button></div></div>
+      <div class="tools"><input class="cityIn" list="cities" value="Punjab"><button class="btn sm" id="xBtn" onclick="runForecast(true)"><i class="ti ti-brain"></i> Explain forecast</button></div></div>
     <div class="panel"><h3><i class="ti ti-chart-bar"></i>Feature contribution (share of total)</h3><div class="cv" style="height:340px"><canvas id="chShap"></canvas></div><div id="xEmpty" class="empty"><i class="ti ti-brain"></i>Run a forecast to see SHAP values.</div></div>
   </div>
 
@@ -294,7 +294,7 @@ td{padding:10px;border-bottom:1px solid var(--b1)}td.mono{font-family:var(--m)}
     <div id="upGuard" class="panel empty" style="display:none"><i class="ti ti-lock"></i>Your role (Viewer) cannot upload datasets.</div>
     <div id="upMain">
       <div class="panel">
-        <div class="fr" style="max-width:300px"><label>Region</label><input class="cityIn" id="uCity" list="cities" value="Islamabad"></div>
+        <div class="fr" style="max-width:300px"><label>Region</label><input class="cityIn" id="uCity" list="cities" value="Punjab"></div>
         <div class="drop" id="drop" onclick="document.getElementById('uFile').click()"><i class="ti ti-cloud-upload"></i><b id="uName">Drop a .csv here or click to browse</b></div>
         <input type="file" id="uFile" accept=".csv" style="display:none">
         <div style="margin-top:14px"><button class="btn" id="uBtn" onclick="doUpload()" disabled><i class="ti ti-upload"></i> Upload</button></div>
@@ -349,7 +349,7 @@ async function ping(){
 function toast(m, err){ const t=$('toast'); t.textContent=m; t.className='toast'+(err?' err':''); t.style.display='block'; clearTimeout(t._t); t._t=setTimeout(()=>t.style.display='none',4500); }
 function msg(id, type, text){ const e=$(id); e.className='msg '+type; e.textContent=text; }
 function busy(btn, on, html){ if(on){btn._h=btn.innerHTML; btn.disabled=true; btn.innerHTML='<span class="load"></span> Working…';} else {btn.disabled=false; btn.innerHTML=html||btn._h;} }
-function city(){ const a=document.querySelector('.pg.on .cityIn'); return (a&&a.value.trim())||'Islamabad'; }
+function city(){ const a=document.querySelector('.pg.on .cityIn'); return (a&&a.value.trim())||'Punjab'; }
 function chart(id, cfg){ if(charts[id]) charts[id].destroy(); Chart.defaults.color='#8E8E9B'; Chart.defaults.font.family="'JetBrains Mono',monospace"; Chart.defaults.font.size=11; charts[id]=new Chart($(id), cfg); }
 function cell(tr, text, cls){ const td=document.createElement('td'); td.textContent=text; if(cls) td.className=cls; tr.appendChild(td); return td; }
 const GRID = {color:'rgba(255,255,255,.06)'};
@@ -551,7 +551,7 @@ function pick(f){
 }
 async function doUpload(){
   if(!FILE) return; const b=$('uBtn'); busy(b,true);
-  const fd=new FormData(); fd.append('file',FILE); fd.append('city',$('uCity').value.trim()||'Islamabad');
+  const fd=new FormData(); fd.append('file',FILE); fd.append('city',$('uCity').value.trim()||'Punjab');
   try {
     const r = await api('POST','/api/datasets/upload',fd,true);
     msg('uMsg','ok',r.filename+' processed: '+fmt(r.rows)+' rows for '+r.city+'.'); FILE=null; $('uName').textContent='Drop a .csv here or click to browse'; $('uFile').value=''; b.disabled=true; loadDatasets();
