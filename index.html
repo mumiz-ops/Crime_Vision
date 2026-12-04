@@ -252,6 +252,7 @@ td{padding:10px;border-bottom:1px solid var(--b1)}td.mono{font-family:var(--m)}
       <div class="panel"><h3><i class="ti ti-gauge"></i>Risk gauge</h3><div id="riskBox" class="empty"><i class="ti ti-gauge"></i>Load a region to see its risk.</div></div>
       <div class="panel"><h3><i class="ti ti-cloud"></i>Word cloud</h3><div id="wcBox" class="empty"><i class="ti ti-cloud"></i>Load a region to see crime types.</div></div>
     </div>
+    <div class="panel"><h3><i class="ti ti-timeline"></i>Crime trend (monthly)</h3><div class="cv" style="height:260px"><canvas id="chTrend"></canvas></div></div>
   </div>
 
   <div class="pg" id="pg-forecast">
@@ -417,7 +418,14 @@ async function loadDash(){
     chart('chCat',{type:'bar',data:{labels:cats.map(x=>x[0]),datasets:[{data:cats.map(x=>x[1]),backgroundColor:'#22D3EE',borderRadius:6}]},
       options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{grid:GRID}}}});
   } catch(e){ toast(e.message,true); }
-  loadSummary(c);
+  loadSummary(c); loadTrend(c);
+}
+async function loadTrend(c){
+  try {
+    const t = await api('GET','/api/ml/timeline?city='+encodeURIComponent(c)+'&months=24');
+    chart('chTrend',{type:'line',data:{labels:t.points.map(x=>x.month),datasets:[{label:'Incidents',data:t.points.map(x=>x.count),borderColor:'#22D3EE',backgroundColor:'rgba(34,211,238,.12)',fill:true,tension:.3,pointRadius:2,borderWidth:2}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{grid:GRID}}}});
+  } catch(e){ toast(e.message,true); }
 }
 async function loadSummary(c){
   const box=$('sumBox'); box.className=''; box.innerHTML='<span class="load"></span>';
