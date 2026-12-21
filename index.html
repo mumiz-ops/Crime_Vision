@@ -218,7 +218,7 @@ td{padding:10px;border-bottom:1px solid var(--b1)}td.mono{font-family:var(--m)}
     <div class="swap">Already registered? <a onclick="swapAuth(false)">Sign in</a></div>
   </div>
   <details class="cfg"><summary>Server settings</summary>
-    <input id="cfgUrl" placeholder="API base URL (e.g. https://xxxx.ngrok-free.dev)">
+    <input id="cfgUrl" placeholder="API base URL (e.g. https://api.crimevision.online)">
     <button class="btn ghost sm" style="margin-top:8px;width:auto" onclick="saveCfg()">Save &amp; test</button>
   </details>
 </div></div></div>
@@ -324,13 +324,13 @@ const fmt = n => (n==null||isNaN(n)) ? '–' : Number(n).toLocaleString();
 
 /* ---------- API ---------- */
 async function api(method, path, body, isForm){
-  const h = {'ngrok-skip-browser-warning':'true'};
+  const h = {};
   if (TOKEN) h.Authorization = 'Bearer ' + TOKEN;
   let payload = null;
   if (body){ if (isForm) payload = body; else { h['Content-Type']='application/json'; payload = JSON.stringify(body); } }
   let res;
   try { res = await fetch(API_BASE + path, {method, headers:h, body:payload}); }
-  catch(e){ throw new Error('Cannot reach the server. Check that the backend and ngrok tunnel are running.'); }
+  catch(e){ throw new Error('Cannot reach the server. Please try again later.'); }
   if (res.status === 401 && TOKEN){ logout(); throw new Error('Session expired. Please sign in again.'); }
   let data = null; try { data = await res.json(); } catch(e){}
   if (!res.ok){
