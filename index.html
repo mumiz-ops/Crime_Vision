@@ -533,7 +533,8 @@ async function runAnomaly(){
 }
 async function loadAlerts(){
   try {
-    const list = await api('GET','/api/alerts/?city='+encodeURIComponent(city())+'&resolved='+$('alRes').value);
+        const list = await api('GET','/api/alerts/?city='+encodeURIComponent(city())+'&resolved='+$('alRes').value);
+    refreshBadge();
     const tb=$('alTbl'); tb.textContent=''; $('alEmpty').style.display = list.length?'none':'block'; $('alEmpty').textContent = list.length?'':'No alerts for this filter.';
     const canResolve = USER && USER.role!=='Viewer';
     list.forEach(a=>{
@@ -546,7 +547,7 @@ async function loadAlerts(){
   } catch(e){ toast(e.message,true); }
 }
 async function refreshBadge(){
-  try { const l=await api('GET','/api/alerts/?resolved=false&limit=100'); const b=$('alertBd'); b.textContent=l.length; b.style.display=l.length?'':'none'; } catch(e){}
+  try { const l=await api('GET','/api/alerts/?resolved=false&limit=100&city='+encodeURIComponent(city())); const b=$('alertBd'); b.textContent=l.length; b.style.display=l.length?'':'none'; } catch(e){}
 }
 
 /* ---------- Upload ---------- */
